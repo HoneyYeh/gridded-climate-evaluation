@@ -1,0 +1,86 @@
+# Lebanon evaluation settings. Generate a new regional template with run_all.py --template.
+
+project: "Gridded climate datasets in a data-scarce Mediterranean region (Lebanon)"
+
+input_workbook: data/Lebanon_Daily_Climate_Obs_Gridded.xlsx   # one sheet per variable and source; first column = Date
+output_dir: outputs
+
+# Plausible station domain, used by the quality-control step (Step 0)
+region_bbox: {lon_min: 35.0, lon_max: 36.7, lat_min: 33.0, lat_max: 34.75}
+
+stations:
+  - {id: TRIPOLI,           code: A, name: "Tripoli",              lon: 35.80, lat: 34.45}
+  - {id: RAFIC_HARIRI_INTL, code: B, name: "Rafic Hariri Airport", lon: 35.49, lat: 33.82}
+  - {id: HOUCHE_AL_OUMARA,  code: C, name: "Houche Al-Oumara",     lon: 35.85, lat: 33.82}
+  - {id: RAYACK,            code: D, name: "Rayack",               lon: 36.00, lat: 33.85}
+
+variables:
+  PCP:
+    units: "mm"
+    obs_sheet: PCP_Obs
+    datasets: {MSWEP: PCP_MSWEP, CHIRPS: PCP_CHIRPS, ERA5: PCP_ERA5, ERA5-Land: PCP_ERA5-Land}
+  Tmax:
+    units: "°C"
+    obs_sheet: Tmax_Obs
+    datasets: {CHIRTS: Tmax_CHIRTS, ERA5: Tmax_ERA5, ERA5-Land: Tmax_ERA5-Land}
+  Tmin:
+    units: "°C"
+    obs_sheet: Tmin_Obs
+    datasets: {CHIRTS: Tmin_CHIRTS, ERA5: Tmin_ERA5, ERA5-Land: Tmin_ERA5-Land}
+
+# Period per variable for QC, validation and ETCCDI (same years as the trend analysis)
+periods:
+  PCP:  ["1997-01-01", "2020-12-31"]
+  Tmax: ["1997-01-01", "2017-12-31"]
+  Tmin: ["1997-01-01", "2017-12-31"]
+
+step0_qc:
+  missing_codes: [-99, -999, -9999]
+  tmin_inland_dtr_min: 5.0           # °C, minimum plausible mean diurnal range at inland stations
+  inland_stations: [HOUCHE_AL_OUMARA, RAYACK]
+  wet_day_mm: 1.0
+
+step1_validation:
+  hss_threshold: {PCP: 1.0, Tmax: 20.0, Tmin: 20.0}   # event = value >= threshold
+  selection_metrics: [CORR, MAE, ABS_BIAS]
+  monthly_min_fractions: {PCP: [1.0, 0.90], Tmax: [0.90], Tmin: [0.90]}
+  bootstrap_reps: 1000
+  bootstrap_min_years: 8
+
+step2_etccdi:
+  # Aggregate available station values by Thiessen areas, mean, median or first-listed station.
+  station_series: thiessen
+  support: common                   # same source-matched stations and dates for all products
+  min_annual_fraction: 0.95
+  min_stations: 1
+  region_boundary: data/lebanon_boundary.geojson   # Natural Earth 1:10m, Admin 0 (public domain)
+  spell_indices: days                # WSDI, CSDI: days = ETCCDI definition (days in spells >= 6 days); spells = CDT (number of spells)
+  obs_station_order:                 # priority for the first-station sensitivity run
+    PCP:  [RAFIC_HARIRI_INTL, HOUCHE_AL_OUMARA, TRIPOLI]
+    Tmax: [HOUCHE_AL_OUMARA, TRIPOLI, RAFIC_HARIRI_INTL]
+    Tmin: [HOUCHE_AL_OUMARA, TRIPOLI, RAFIC_HARIRI_INTL]
+  # Default percentile reference includes the whole study period.
+  min_year: 15                       # minimum number of years for the percentile thresholds
+  window: 2                          # +-2 days around each calendar day (5-day window) for temperature percentiles
+
+step3_trends:
+  monthly_min_fraction: {PCP: 1.0, Tmax: 0.90, Tmin: 0.90}
+  min_trend_years: 8
+  trend_period:                             # series used for IPTA and MK
+    PCP:  ["1997-01-01", "2020-12-31"]
+    Tmax: ["1997-01-01", "2016-12-31"]
+    Tmin: ["1997-01-01", "2016-12-31"]
+  ipta_halves:                              # two equal halves; temperature has 21 years, so 2017 is left out (as in the paper)
+    PCP:  {first: [1997, 2008], second: [2009, 2020]}
+    Tmax: {first: [1997, 2006], second: [2007, 2016]}
+    Tmin: {first: [1997, 2006], second: [2007, 2016]}
+
+figures:
+  dpi: 600
+  font_family: ["Arial", "Liberation Sans", "DejaVu Sans"]
+  font_size: 8
+  width_mm: {single: 84, double: 174}
+  omit_uninformative_panels: true
+  etccdi_not_shown: [ID, DTR]
+  mk_series_require_trend: [Tmin]
+  sensitivity_indices: [PRCPTOT, Rx1day, CDD, TXx, TR, TNn]

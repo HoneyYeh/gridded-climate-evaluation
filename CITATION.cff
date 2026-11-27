@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this workflow, please cite the article and this software."
+title: "gridded-eval-framework: evaluation workflow for gridded climate datasets in data-scarce regions"
+type: software
+license: GPL-3.0-or-later
+version: "1.1.0-rc.1"
+authors:
+  - family-names: Salmani
+    given-names: Haniyeh
+    affiliation: "IMDEA Water Institute; University of Alcalá"
+    orcid: "https://orcid.org/0009-0003-7456-1767"
+  - family-names: Eini
+    given-names: Mohammad Reza
+    affiliation: "Warsaw University of Life Sciences - SGGW"
+  - family-names: Niazkar
+    given-names: Majid
+    affiliation: "Euro-Mediterranean Center on Climate Change; Ca' Foscari University of Venice"
+  - family-names: Taherifar
+    given-names: Amirhossein
+    affiliation: "University of Alcalá"
+  - family-names: Pérez Blanco
+    given-names: Carlos Dionisio
+    affiliation: "IMDEA Water Institute; Euro-Mediterranean Center on Climate Change"
+keywords: [gridded climate data, validation, ETCCDI, IPTA, Mann-Kendall, data-scarce regions, Lebanon]

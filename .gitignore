@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+outputs/
+outputs-*/
+.venv/
+data/Lebanon_Daily_Climate_Obs_Gridded.xlsx
+examples/lebanon/data/*.xlsx
+examples/eastern_spain/input.xlsx
+examples/eastern_spain/sources/
+examples/eastern_spain/subsets/
+.cdsapirc
