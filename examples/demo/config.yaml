@@ -1,0 +1,24 @@
+project: Synthetic regional example
+input_workbook: input.xlsx
+output_dir: outputs
+stations:
+  - {id: ST01, code: A, name: Western station, lon: 1.0, lat: 40.0}
+  - {id: ST02, code: B, name: Central station, lon: 1.2, lat: 40.1}
+  - {id: ST03, code: C, name: Eastern station, lon: 1.4, lat: 40.2}
+variables:
+  PCP: {obs_sheet: PCP_Obs, datasets: {Grid West: PCP_West, Grid East: PCP_East}}
+  Tmax: {obs_sheet: Tmax_Obs, datasets: {Grid West: Tmax_West, Grid East: Tmax_East}}
+  Tmin: {obs_sheet: Tmin_Obs, datasets: {Grid West: Tmin_West, Grid East: Tmin_East}}
+periods:
+  PCP: ['2001-01-01', '2020-12-31']
+  Tmax: ['2001-01-01', '2020-12-31']
+  Tmin: ['2001-01-01', '2020-12-31']
+step2_etccdi:
+  station_series: mean
+  support: common
+  min_annual_fraction: 0.95
+step1_validation:
+  selection_metrics: [CORR, MAE, ABS_BIAS]
+  bootstrap_reps: 500
+figures:
+  dpi: 180

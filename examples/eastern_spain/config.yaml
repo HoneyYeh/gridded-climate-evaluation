@@ -1,0 +1,80 @@
+project: Eastern and southeastern Spain eight-station study
+input_workbook: input.xlsx
+output_dir: outputs
+stations:
+- id: SP000009981
+  code: A
+  name: Tortosa Observatory
+  lon: 0.4914
+  lat: 40.8206
+- id: SPE00120062
+  code: B
+  name: Cuenca
+  lon: -2.1381
+  lat: 40.0667
+- id: SPE00120332
+  code: C
+  name: Murcia Alcantarilla
+  lon: -1.2294
+  lat: 37.9578
+- id: SPE00120557
+  code: D
+  name: Teruel
+  lon: -1.1167
+  lat: 40.3494
+- id: SP000008280
+  code: E
+  name: Albacete Los Llanos
+  lon: -1.8631
+  lat: 38.9519
+- id: SPE00101043
+  code: F
+  name: Alacant Alicante
+  lon: -0.4941666667
+  lat: 38.3725
+- id: SPE00101035
+  code: G
+  name: Alicante Elche Airport
+  lon: -0.5708333333
+  lat: 38.2827777778
+- id: SPE00120584
+  code: H
+  name: Valencia Airport
+  lon: -0.4747222222
+  lat: 39.485
+variables:
+  PCP:
+    obs_sheet: PCP_Obs
+    datasets:
+      ERA5: PCP_ERA5
+      CERRA: PCP_CERRA
+  Tmax:
+    obs_sheet: Tmax_Obs
+    datasets:
+      ERA5: Tmax_ERA5
+      CERRA: Tmax_CERRA
+  Tmin:
+    obs_sheet: Tmin_Obs
+    datasets:
+      ERA5: Tmin_ERA5
+      CERRA: Tmin_CERRA
+periods:
+  PCP:
+  - '1991-01-01'
+  - '2020-12-31'
+  Tmax:
+  - '1991-01-01'
+  - '2020-12-31'
+  Tmin:
+  - '1991-01-01'
+  - '2020-12-31'
+step1_validation:
+  bootstrap_reps: 1000
+step2_etccdi:
+  station_series: mean
+  support: common
+  min_annual_fraction: 0.95
+figures:
+  dpi: 300
+  station_layout: wide
+  omit_uninformative_panels: true

@@ -1,0 +1,10 @@
+seed: 71
+repetitions: 20
+fractions: [0.05, 0.15]
+patterns: [random, blocks, dry_days]
+block_days: 30
+loss_groups:
+  Original: [A, B, C, D]
+  North_and_central: [A, B, D, H]
+  Central_and_coast: [B, E, F, H]
+  Southeast_and_plateau: [C, D, E, G]

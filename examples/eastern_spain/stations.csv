@@ -1,0 +1,9 @@
+code,station_id,station_name,latitude,longitude,coordinate_authority,coordinate_source,setting
+A,SP000009981,Tortosa Observatory,40.8206,0.4914,NOAA GHCN-Daily,https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt,lower Ebro valley
+B,SPE00120062,Cuenca,40.0667,-2.1381,NOAA GHCN-Daily,https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt,inland upland
+C,SPE00120332,Murcia Alcantarilla,37.9578,-1.2294,NOAA GHCN-Daily,https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt,inland lowland
+D,SPE00120557,Teruel,40.3494,-1.1167,NOAA GHCN-Daily,https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt,inland upland
+E,SP000008280,Albacete Los Llanos,38.9519,-1.8631,NOAA GHCN-Daily,https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt,inland plateau
+F,SPE00101043,Alacant Alicante,38.3725,-0.4941666667,AEMET 8025,https://www.aemet.es/es/serviciosclimaticos/datosclimatologicos/valoresclimatologicos?l=8025,coastal urban
+G,SPE00101035,Alicante Elche Airport,38.2827777778,-0.5708333333,AEMET 8019,https://www.aemet.es/es/serviciosclimaticos/datosclimatologicos/valoresclimatologicos?l=8019,coastal airport
+H,SPE00120584,Valencia Airport,39.485,-0.4747222222,AEMET 8414A,https://www.aemet.es/es/serviciosclimaticos/datosclimatologicos/valoresclimatologicos?l=8414A,coastal plain

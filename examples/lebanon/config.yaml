@@ -1,0 +1,183 @@
+project: Gridded climate datasets in a data-scarce Mediterranean region (Lebanon)
+input_workbook: data/Lebanon_Daily_Climate_Obs_Gridded.xlsx
+output_dir: outputs
+region_bbox:
+  lon_min: 35.0
+  lon_max: 36.7
+  lat_min: 33.0
+  lat_max: 34.75
+stations:
+- id: TRIPOLI
+  code: A
+  name: Tripoli
+  lon: 35.8
+  lat: 34.45
+- id: RAFIC_HARIRI_INTL
+  code: B
+  name: Rafic Hariri Airport
+  lon: 35.49
+  lat: 33.82
+- id: HOUCHE_AL_OUMARA
+  code: C
+  name: Houche Al-Oumara
+  lon: 35.85
+  lat: 33.82
+- id: RAYACK
+  code: D
+  name: Rayack
+  lon: 36.0
+  lat: 33.85
+variables:
+  PCP:
+    units: mm
+    obs_sheet: PCP_Obs
+    datasets:
+      MSWEP: PCP_MSWEP
+      CHIRPS: PCP_CHIRPS
+      ERA5: PCP_ERA5
+      ERA5-Land: PCP_ERA5-Land
+  Tmax:
+    units: °C
+    obs_sheet: Tmax_Obs
+    datasets:
+      CHIRTS: Tmax_CHIRTS
+      ERA5: Tmax_ERA5
+      ERA5-Land: Tmax_ERA5-Land
+  Tmin:
+    units: °C
+    obs_sheet: Tmin_Obs
+    datasets:
+      CHIRTS: Tmin_CHIRTS
+      ERA5: Tmin_ERA5
+      ERA5-Land: Tmin_ERA5-Land
+periods:
+  PCP:
+  - '1997-01-01'
+  - '2020-12-31'
+  Tmax:
+  - '1997-01-01'
+  - '2017-12-31'
+  Tmin:
+  - '1997-01-01'
+  - '2017-12-31'
+step0_qc:
+  missing_codes:
+  - -99
+  - -999
+  - -9999
+  tmin_inland_dtr_min: 5.0
+  inland_stations:
+  - HOUCHE_AL_OUMARA
+  - RAYACK
+  wet_day_mm: 1.0
+  plausibility_ranges: {}
+  warn_coverage_below: 0.3
+step1_validation:
+  hss_threshold:
+    PCP: 1.0
+    Tmax: 20.0
+    Tmin: 20.0
+  selection_metrics:
+  - CORR
+  - MAE
+  - ABS_BIAS
+  monthly_min_fractions:
+    PCP:
+    - 1.0
+    - 0.9
+    Tmax:
+    - 0.9
+    Tmin:
+    - 0.9
+  bootstrap_reps: 1000
+  bootstrap_min_years: 8
+  min_pairs: 3
+  monthly_min_pairs: 12
+  bootstrap_seed: 42
+step2_etccdi:
+  station_series: thiessen
+  support: common
+  min_annual_fraction: 0.95
+  min_stations: 1
+  region_boundary: data/lebanon_boundary.geojson
+  spell_indices: days
+  obs_station_order:
+    PCP:
+    - RAFIC_HARIRI_INTL
+    - HOUCHE_AL_OUMARA
+    - TRIPOLI
+    Tmax:
+    - HOUCHE_AL_OUMARA
+    - TRIPOLI
+    - RAFIC_HARIRI_INTL
+    Tmin:
+    - HOUCHE_AL_OUMARA
+    - TRIPOLI
+    - RAFIC_HARIRI_INTL
+  min_year: 15
+  window: 2
+  base_period: {}
+step3_trends:
+  monthly_min_fraction:
+    PCP: 1.0
+    Tmax: 0.9
+    Tmin: 0.9
+  min_trend_years: 8
+  trend_period:
+    PCP:
+    - '1997-01-01'
+    - '2020-12-31'
+    Tmax:
+    - '1997-01-01'
+    - '2016-12-31'
+    Tmin:
+    - '1997-01-01'
+    - '2016-12-31'
+  ipta_halves:
+    PCP:
+      first:
+      - 1997
+      - 2008
+      second:
+      - 2009
+      - 2020
+    Tmax:
+      first:
+      - 1997
+      - 2006
+      second:
+      - 2007
+      - 2016
+    Tmin:
+      first:
+      - 1997
+      - 2006
+      second:
+      - 2007
+      - 2016
+  ipta_min_paired_months: 24
+  ipta_min_years_per_month: 2
+figures:
+  dpi: 600
+  font_family:
+  - Arial
+  - Liberation Sans
+  - DejaVu Sans
+  font_size: 8
+  width_mm:
+    single: 84
+    double: 174
+  etccdi_not_shown:
+  - ID
+  - DTR
+  enabled: true
+  omit_uninformative_panels: true
+  mk_series_require_trend:
+  - Tmin
+  sensitivity_indices:
+  - PRCPTOT
+  - Rx1day
+  - CDD
+  - TXx
+  - TR
+  - TNn
