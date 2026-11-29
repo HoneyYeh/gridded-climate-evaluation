@@ -5,7 +5,7 @@ import calendar
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.stats import norm, rankdata
 
 from .io import Study, date_range, write_table
 from .metrics import common_daily, monthly_values
@@ -15,35 +15,51 @@ MONTHS = list(calendar.month_abbr)[1:]
 
 
 def seasonal_kendall(series: pd.Series, min_years: int = 8) -> dict:
-    """Seasonal Kendall with within-month Sen slopes using actual calendar years."""
+    """Hirsch–Slack Seasonal Kendall and within-month Sen slopes on matched years."""
     observed = series.dropna().sort_index()
     years = observed.index.year.nunique()
-    result = {"n_months": len(observed), "n_years": years, "calendar_months_tested": 0, "n_pairs": 0,
+    result = {"n_months": len(observed), "n_years": years, "calendar_months_eligible": 0,
+              "calendar_months_tested": 0, "n_months_tested": 0, "months_used": "", "n_pairs": 0,
               "slope_per_month": np.nan, "slope_per_decade": np.nan, "Z": np.nan, "p": np.nan,
+              "Z_independent": np.nan, "p_independent": np.nan,
               "significant": False, "status": "insufficient coverage"}
     if years < min_years:
         return result
-    score, variance, slopes, tested = 0, 0.0, [], 0
-    for _, season in observed.groupby(observed.index.month):
-        if len(season) < 2:
-            continue
-        i, j = np.triu_indices(len(season), k=1)
-        values = season.to_numpy()
-        elapsed = season.index.year.to_numpy()
-        differences = values[j] - values[i]
-        slopes.extend(differences / (elapsed[j] - elapsed[i]))
-        score += int(np.sign(differences).sum())
-        _, ties = np.unique(values, return_counts=True)
-        n = len(values)
-        variance += (n * (n - 1) * (2 * n + 5) - np.sum(ties * (ties - 1) * (2 * ties + 5))) / 18
-        tested += 1
-    if not slopes:
+
+    by_month = pd.DataFrame({"year": observed.index.year, "month": observed.index.month,
+                             "value": observed.to_numpy(dtype=float)}).pivot(index="year", columns="month", values="value")
+    counts = by_month.count()
+    eligible_months = counts.index[counts >= min_years]
+    result["calendar_months_eligible"] = len(eligible_months)
+    if len(eligible_months) < 2:
         return result
+
+    # Monthly aggregation can leave tiny binary differences between physically equal values.
+    values = np.round(by_month[eligible_months].to_numpy(), decimals=10)
+    elapsed_years = by_month.index.to_numpy()
+    i, j = np.triu_indices(len(elapsed_years), k=1)
+    differences = values[j] - values[i]
+    slopes = (differences / (elapsed_years[j] - elapsed_years[i])[:, None])[np.isfinite(differences)]
+    signs = np.nan_to_num(np.sign(differences), nan=0.0)
+    centered_ranks = rankdata(values, axis=0, nan_policy="omit") - (counts.loc[eligible_months].to_numpy() + 1) / 2
+    centered_ranks = np.nan_to_num(centered_ranks, nan=0.0)
+
+    # Hirsch and Slack (1984), Eq. 14. Missing pairs have sign zero and missing ranks are centered at zero.
+    # Summing all covariance entries includes dependence. Summing just the diagonal assumes independence.
+    variance = (np.square(signs.sum(axis=1)).sum() + 4 * np.square(centered_ranks.sum(axis=1)).sum()) / 3
+    variance_independent = (np.square(signs).sum() + 4 * np.square(centered_ranks).sum()) / 3
     slope = float(np.median(slopes))
-    z = (score - np.sign(score)) / np.sqrt(variance) if variance > 0 else 0.0
+    score = signs.sum()
+    adjusted_score = score - np.sign(score)
+    z = adjusted_score / np.sqrt(variance) if variance > 0 else 0.0
+    z_independent = adjusted_score / np.sqrt(variance_independent) if variance_independent > 0 else 0.0
     p = 2 * norm.sf(abs(z))
-    return {**result, "calendar_months_tested": tested, "n_pairs": len(slopes), "slope_per_month": slope / 12,
-            "slope_per_decade": slope * 10, "Z": z, "p": p, "significant": bool(p < 0.05), "status": "computed"}
+    return {**result, "calendar_months_tested": len(eligible_months),
+            "n_months_tested": int(counts.loc[eligible_months].sum()),
+            "months_used": ", ".join(MONTHS[month - 1] for month in eligible_months),
+            "n_pairs": len(slopes), "slope_per_month": slope / 12, "slope_per_decade": slope * 10,
+            "Z": z, "p": p, "Z_independent": z_independent, "p_independent": 2 * norm.sf(abs(z_independent)),
+            "significant": bool(p < 0.05), "status": "computed"}
 
 
 def ipta_pair(obs, product, windows, min_pairs=24, min_half=2):
@@ -140,6 +156,7 @@ def run(study: Study) -> dict:
               "ipta_agreement": pd.DataFrame(ipta_agreement, columns=["variable", "station", "code", "dataset", "months_compared", "RMSE_change", "corr_change", "same_sign_pct"]),
               "ipta_pairs_not_computed": skipped}
     for name, df in tables.items():
-        write_table(df, study, name, index=False)
+        precision = "%.17g" if name == "trends_monthly_series" else "%.8g"
+        write_table(df, study, name, index=False, float_format=precision)
     return {"mk": trend[trend.support == "common"], "mk_sa": sa, "ipta_points": points,
             "ipta_agreement": tables["ipta_agreement"], "ipta_skipped": skipped}

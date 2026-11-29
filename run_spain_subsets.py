@@ -219,7 +219,7 @@ def test_gaps(study, networks, labels, settings, refs, positions, ranks, out, mi
     return observed
 
 
-def plot_cdd(index_results, observed, settings, out):
+def plot_cdd(index_results, observed, settings, out, dpi=300, name="spain_cdd_sensitivity"):
     cdd_networks = index_results[(index_results["index"] == "CDD") & (index_results.source == "Obs")]
     full = cdd_networks.loc[cdd_networks.network == "ALL8", "obs_mean"].item()
     four = cdd_networks.loc[cdd_networks.network != "ALL8", "obs_mean"].to_numpy()
@@ -238,11 +238,11 @@ def plot_cdd(index_results, observed, settings, out):
     for i, (pattern, fraction) in enumerate((p, f) for p in settings["patterns"] for f in settings["fractions"]):
         x_labels.append(f"{PATTERN_LABEL[pattern]}\n{fraction:.0%}")
         data = cdd[(cdd.pattern == pattern) & (cdd.removed_fraction == fraction)]
-        for dx, n, color, name in ((-0.13, 8, "#9B3B25", "Eight stations"), (0.13, 4, four_station_color, "Four stations")):
+        for dx, n, color, label in ((-0.13, 8, "#9B3B25", "Eight stations"), (0.13, 4, four_station_color, "Four stations")):
             values = data.loc[data.n_stations == n, "mean_absolute_change"].dropna()
             low, mid, high = values.quantile([0.1, 0.5, 0.9])
             second.errorbar(i + dx, mid, yerr=[[mid - low], [high - mid]], fmt="o", color=color,
-                            capsize=3, ms=4, label=name if i == 0 else None)
+                            capsize=3, ms=4, label=label if i == 0 else None)
     second.set_xticks(range(len(x_labels)), x_labels, fontsize=7)
     second.set(ylabel="Mean absolute annual CDD change (days)", title="Artificial observation gaps")
     second.text(0.03, 0.98, "Median and 10th–90th percentiles", ha="left", va="top", fontsize=8, transform=second.transAxes)
@@ -251,8 +251,8 @@ def plot_cdd(index_results, observed, settings, out):
     for ax in axes:
         ax.spines[["top", "right"]].set_visible(False)
     fig.suptitle("Eight-station climate evaluation in eastern Spain", fontweight="semibold")
-    fig.savefig(out / "spain_cdd_sensitivity.png", dpi=300)
-    fig.savefig(out / "spain_cdd_sensitivity.pdf")
+    fig.savefig(out / f"{name}.png", dpi=dpi)
+    fig.savefig(out / f"{name}.pdf")
     plt.close(fig)
 
 

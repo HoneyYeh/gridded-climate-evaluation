@@ -46,6 +46,39 @@ class CalendarRegressionTests(unittest.TestCase):
         self.assertEqual(result["calendar_months_tested"], 12)
         self.assertAlmostEqual(result["slope_per_decade"], 2.5)
 
+    def test_scattered_years_do_not_qualify_for_a_seasonal_trend(self):
+        dates = [pd.Timestamp(year, month, 1) for year in range(2001, 2010)
+                 for month in (year % 4 + 1, year % 4 + 5)]
+        dates += [pd.Timestamp(2001, 9, 1), pd.Timestamp(2002, 9, 1)]
+        result = seasonal_kendall(pd.Series(np.arange(20, dtype=float), index=dates))
+        self.assertEqual((result["n_months"], result["n_years"]), (20, 9))
+        self.assertEqual(result["status"], "insufficient coverage")
+        self.assertTrue(np.isnan(result["slope_per_decade"]))
+
+    def test_pooled_trend_requires_more_than_one_eligible_calendar_month(self):
+        dates = pd.date_range("2001-01-01", "2008-02-01", freq="MS")
+        values = pd.Series(dates.year, index=dates).where(dates.month == 1)
+        result = seasonal_kendall(values)
+        self.assertEqual(result["calendar_months_eligible"], 1)
+        self.assertEqual(result["calendar_months_tested"], 0)
+        self.assertTrue(np.isnan(result["p"]))
+
+    def test_dependence_uses_paired_rank_covariance_with_ties_and_missing_values(self):
+        dates = pd.to_datetime(["2001-01-01", "2002-01-01", "2003-01-01",
+                                "2001-02-01", "2003-02-01", "2004-02-01"])
+        result = seasonal_kendall(pd.Series([1, 1, 2, 1, 2, 3], index=dates), min_years=3)
+        # S_Jan = 2, S_Feb = 3, Var_Jan = 8/3, Var_Feb = 11/3, Cov_Jan,Feb = 1.
+        self.assertEqual(result["n_pairs"], 6)
+        self.assertAlmostEqual(result["Z"], 4 / np.sqrt(25 / 3))
+        self.assertAlmostEqual(result["Z_independent"], 4 / np.sqrt(19 / 3))
+
+    def test_monthly_ties_are_stable_to_floating_point_roundoff(self):
+        dates = pd.date_range("2001-01-01", "2008-12-01", freq="MS")
+        values = 0.3 + (dates.year - 2001) * np.spacing(0.3)
+        result = seasonal_kendall(pd.Series(values, index=dates))
+        self.assertEqual(result["p"], 1)
+        self.assertEqual(result["slope_per_decade"], 0)
+
     def test_ipta_uses_identical_month_years(self):
         dates = pd.date_range("2000-01-01", "2003-12-01", freq="MS")
         obs = pd.Series(np.arange(len(dates), dtype=float), index=dates)

@@ -58,15 +58,16 @@ python run_all.py path/to/Lebanon/config.yaml
 
 ## Reproduce the eastern Spain case
 
+Place `Eastern Spain - study inputs.xlsx` in `examples/eastern_spain/` as `input.xlsx`.
+
 ```text
-python examples/prepare_eastern_spain.py examples/eastern_spain
 python run_all.py examples/eastern_spain/config.yaml
 python run_spain_subsets.py examples/eastern_spain/config.yaml examples/eastern_spain/subset_settings.yaml --output examples/eastern_spain/subsets
 ```
 
-The preparation command reads the eight stations in `examples/eastern_spain/stations.csv` and obtains their GHCN-Daily observations and Open-Meteo ERA5 and CERRA series for 1991–2020. It screens the GHCN-Daily quality flags, converts tenths of mm and °C, uses GMT grid days, and records the requests and source checksums. The eight-station network provides the reference for all 70 possible four-station combinations. The removal experiment uses the eight-station network and the four designated subgroups in `subset_settings.yaml`, applying the recorded seed, rates, patterns and repetitions. [NOAA GHCN-Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily) · [Open-Meteo Historical Weather](https://open-meteo.com/en/docs/historical-weather-api)
+The eight stations in `examples/eastern_spain/stations.csv` have GHCN-Daily observations and gridded product series for 1991–2020. ERA5, ERA5-Land, CERRA, CHIRPS and MSWEP are evaluated for precipitation. ERA5, ERA5-Land and CERRA are evaluated for temperature. The eight-station network provides the reference for all 70 possible four-station combinations. The removal experiment uses the eight-station network and the four designated subgroups in `subset_settings.yaml`, applying the recorded seed, rates, patterns and repetitions. [NOAA GHCN-Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily) · [ERA5-Land hourly time series](https://doi.org/10.24381/ee82e357) · [Open-Meteo Historical Weather](https://open-meteo.com/en/docs/historical-weather-api)
 
-The run bundle contains the frozen input workbook, using the source files and settings from that run. Start from the run bundle's `config.yaml` to reproduce its tables. To rebuild input from the archived source snapshots, run the preparation command against that study directory with `--offline`.
+The replication archive documents the input workbook, station series and source requests. Run both cases using the configuration files and the corresponding input workbooks.
 
 ## Analysis settings
 
@@ -88,9 +89,17 @@ Annual indices are calculated at each station and from a regional daily aggregat
 
 `min_annual_fraction` applies to a full calendar year, including leap days. Coverage and paired years are saved for each estimate. Set `base_period` by variable for percentile indices and `min_year` for the minimum reference sample. The default percentile base is the full study period. Precipitation percentiles are computed over observed wet days after a reference data check of `365 × min_year` valid days. Temperature uses a moving calendar-day window and a reference sample check for each percentile threshold. `spell_indices` selects ETCCDI spell days or the CDT spell count for WSDI and CSDI. A missing day interrupts a spell. PRCPTOT sums all available precipitation under the CDT convention, and SDII also requires at least 1% wet days. A valid observation and product year are paired before computing annual bias, MAE and correlation.
 
+The annual routines were checked against [CDT 8.0](https://github.com/rijaf-iri/CDT/tree/d3ba595fd51dccae44e29fa3fbb1357c3d69c0ad) using two daily test series over 18 calendar years. The 19 checked indices agreed for all 665 annual values and had the same 19 coverage exclusions. The test covers the ten precipitation indices, TXx, TXn, TNx, TNn, SU, ID, TR, FD and DTR. Temperature percentile and spell indices fall outside the benchmark. To repeat it, use R with `matrixStats` and a checkout of the pinned CDT source.
+
+```text
+python tests/benchmark_cdt.py fixture cdt-check
+Rscript tests/benchmark_cdt.R cdt-check path/to/CDT
+python tests/benchmark_cdt.py compare cdt-check
+```
+
 ### Trends and IPTA
 
-`step3_trends.monthly_min_fraction` controls the required daily coverage for each monthly sum or mean. The complete calendar month axis is preserved. Seasonal Kendall compares values within the same calendar month across years and applies the usual tie correction and continuity adjustment. Sen slopes use elapsed years between same-month observations and are expressed per decade. The reported p-values use the independent-season variance and are nominal where there is serial dependence. Under the minimum year rule the table reports insufficient coverage. `common` and `independent` series are both available in the trend table. Calendar-month anomalies are used for display.
+`step3_trends.monthly_min_fraction` controls the daily coverage required for each monthly sum or mean. `step3_trends.min_trend_years` (default 8) is the number of valid years required **in each calendar month**. At least two calendar months must meet that requirement before a pooled Seasonal Kendall statistic and Sen slope are computed. `n_months` counts all available months and `n_months_tested` counts those used in the trend. `months_used` lists the included calendar months. Sen slopes pool pairs within calendar months and use actual elapsed years. The two-sided test uses the rank covariance adjustment of [Hirsch and Slack (1984)](https://doi.org/10.1029/WR020i006p00727) with midranks for ties and a continuity correction. Monthly values are rounded to 10 decimal places before the trend calculation to remove numerical roundoff in ties. The `p` column uses the covariance adjustment. `p_independent` records the result when cross-month covariance is set to zero, for comparison. `support=common` uses matched days across the observations and all candidate products, while `support=independent` uses each source's available record. Calendar-month anomalies are used for display.
 
 IPTA uses paired month-years within the configured first and second windows. Eligible months need a minimum number of paired years in both windows. The plot and `ipta_edges` join consecutive eligible calendar months, including December and January when both qualify. Each output records the paired counts. Use `ipta_halves` for fixed windows or let the workflow propose equal calendar-year blocks from the trend period.
 

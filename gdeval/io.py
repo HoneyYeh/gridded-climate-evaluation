@@ -255,8 +255,8 @@ def load(config_path: str | Path) -> Study:
     return Study(cfg, root, data, raw)
 
 
-def write_table(df: pd.DataFrame, study: Study, name: str, index: bool = True) -> Path:
+def write_table(df: pd.DataFrame, study: Study, name: str, index: bool = True, *, float_format: str = "%.8g") -> Path:
     path = study.out / "tables" / f"{name}.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(path, index=index, encoding="utf-8-sig", float_format="%.8g")
+    df.to_csv(path, index=index, encoding="utf-8-sig", float_format=float_format)
     return path

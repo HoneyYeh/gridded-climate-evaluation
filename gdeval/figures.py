@@ -611,11 +611,11 @@ def mk_slopes(study: Study, mkt: pd.DataFrame):
             handle.set_markerfacecolor(handle.get_color())
         fig.suptitle("Station trends and Sen slopes", fontsize=17, fontweight="bold", y=0.975)
         fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.55, 0.104), ncol=len(handles), fontsize=9)
-        fig.text(0.5, 0.067, "Seasonal Kendall on common months. Filled markers indicate p < 0.05. "
+        fig.text(0.5, 0.067, "Seasonal Kendall on common months. Filled markers indicate adjusted p < 0.05. "
                  "Arrows indicate slopes beyond the axis limits.", ha="center", fontsize=8)
     else:
         fig.text(0.5, -0.2, "Seasonal Kendall and calendar-dated Sen slopes on common months. "
-                 "Filled symbol: significant (p < 0.05); open: not significant; arrow: value outside the axis (value written)",
+                 "Filled markers indicate p < 0.05 after adjustment for dependence. Arrows indicate off-scale values.",
                  ha="center", fontsize=6)
     _save(fig, study, "fig_mk_sen_slopes")
 
@@ -698,11 +698,12 @@ def mk_series(study: Study, sa: pd.DataFrame, mkt: pd.DataFrame):
                 r = r.iloc[0]
                 if r.significant and np.isfinite(r.slope_per_month):
                     x = (t.dt.year * 12 + t.dt.month).to_numpy()
-                    baseline = np.nanmedian(v - r.slope_per_month * x)
+                    selected = t.dt.month.isin([MONTHS.index(month) + 1 for month in r.months_used.split(", ")])
+                    baseline = np.nanmedian((v - r.slope_per_month * x)[selected])
                     ax.plot(t, r.slope_per_month * x + baseline, color="#5F5F5F" if wide else "#C00000", ls="--", lw=0.9)
                 label = f"Z = {r.Z:.2f}{'*' if r.significant else ''}" if np.isfinite(r.Z) else "Insufficient for trend"
-                if r.n_months < len(v):
-                    label = f"{int(r.n_months)} eligible months\n{label}" if r.n_months else "0 eligible months"
+                if r.n_months_tested < len(v):
+                    label = f"{r.n_months_tested} of {r.n_months} matched months used\n{label}"
                 ax.text(0.025 if spacious else 0.02, 0.96 if spacious else 0.97, label, transform=ax.transAxes, va="top",
                         fontsize=7.5 if spacious else 5,
                         bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.88, "pad": 0.75}
@@ -712,17 +713,17 @@ def mk_series(study: Study, sa: pd.DataFrame, mkt: pd.DataFrame):
         unit = "mm/month" if var == "PCP" else "°C"
         if square:
             fig.suptitle(f"{VAR_LABEL[var]} monthly anomalies ({unit})", fontsize=13, fontweight="bold", y=0.965)
-            fig.text(0.5, 0.912, "Dots show isolated months. Red dashed lines show Sen slopes for p < 0.05.",
+            fig.text(0.5, 0.912, "Dots show isolated months. Red dashed lines indicate adjusted p < 0.05.",
                      ha="center", fontsize=7)
         elif wide:
             fig.suptitle(f"{VAR_LABEL[var]} monthly anomalies", fontsize=17, fontweight="bold", y=1 - 0.10 / height)
             fig.supylabel(unit, fontsize=11, x=0.02)
-            fig.text(0.5, 1 - 0.47 / height, "Dots show isolated months. Dashed lines show Sen slopes for p < 0.05.",
+            fig.text(0.5, 1 - 0.47 / height, "Dots show isolated months. Dashed lines indicate adjusted p < 0.05.",
                      ha="center", fontsize=9)
         else:
             title_y = 1 - 0.04 / fig.get_figheight() if omit_empty else (1.01 if len(sts) <= 3 else 0.96)
             fig.suptitle(f"{VAR_LABEL[var]} – calendar-month anomalies [{unit}]\n"
-                         "Dots show isolated months. Red dashed lines show Sen slopes for p < 0.05.",
+                         "Dots show isolated months. Red dashed lines indicate adjusted p < 0.05.",
                          fontsize=7, y=title_y)
         _save(fig, study, f"figS_mk_series_{var}", bbox_inches=fig.bbox_inches if square else None)
 

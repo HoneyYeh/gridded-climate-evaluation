@@ -1,4 +1,4 @@
-project: Eastern and southeastern Spain eight-station study
+project: Eastern Spain eight-station climate evaluation
 input_workbook: input.xlsx
 output_dir: outputs
 stations:
@@ -48,16 +48,21 @@ variables:
     datasets:
       ERA5: PCP_ERA5
       CERRA: PCP_CERRA
+      CHIRPS: PCP_CHIRPS
+      MSWEP: PCP_MSWEP
+      ERA5-Land: PCP_ERA5-Land
   Tmax:
     obs_sheet: Tmax_Obs
     datasets:
       ERA5: Tmax_ERA5
       CERRA: Tmax_CERRA
+      ERA5-Land: Tmax_ERA5-Land
   Tmin:
     obs_sheet: Tmin_Obs
     datasets:
       ERA5: Tmin_ERA5
       CERRA: Tmin_CERRA
+      ERA5-Land: Tmin_ERA5-Land
 periods:
   PCP:
   - '1991-01-01'
